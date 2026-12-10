@@ -32,7 +32,7 @@ def get_client() -> MongoClient:
     global _client
     with _client_lock:
         if _client is None:
-            url = os.getenv("MONGODB_URI") or os.getenv("MONGODB_URL")
+            url = (os.getenv("MONGODB_URI") or os.getenv("MONGODB_URL") or "").strip().strip('"').strip("'") or None
             if not url:
                 raise RuntimeError(
                     "MONGODB_URI is not set. Add your MongoDB connection string to .env."
@@ -47,7 +47,7 @@ def get_client() -> MongoClient:
 
 
 def get_db():
-    return get_client()[os.getenv("MONGODB_DB", DEFAULT_DB_NAME)]
+    return get_client()[(os.getenv("MONGODB_DB", DEFAULT_DB_NAME) or "").strip().strip('"').strip("'") or DEFAULT_DB_NAME]
 
 
 def users():

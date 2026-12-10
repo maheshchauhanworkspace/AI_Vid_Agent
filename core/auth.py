@@ -38,19 +38,32 @@ def _frontend_api_from_publishable_key(key: str) -> Optional[str]:
         return None
 
 
-PUBLISHABLE_KEY = os.getenv("CLERK_PUBLISHABLE_KEY", "").strip()
+def _clean_env(value: Optional[str]) -> str:
+    """Strip whitespace and one layer of surrounding quotes.
+
+    Render (and other hosts) store env vars verbatim, so a value pasted from a
+    quoted ``.env`` line keeps its quotes. python-dotenv strips them locally,
+    which hides the difference. Normalize here so both paths agree.
+    """
+    value = (value or "").strip()
+    if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+        value = value[1:-1].strip()
+    return value
+
+
+PUBLISHABLE_KEY = _clean_env(os.getenv("CLERK_PUBLISHABLE_KEY", ""))
 FRONTEND_API = (
-    os.getenv("CLERK_FRONTEND_API", "").strip()
+    _clean_env(os.getenv("CLERK_FRONTEND_API", ""))
     or _frontend_api_from_publishable_key(PUBLISHABLE_KEY)
 )
 JWKS_URL = (
-    os.getenv("CLERK_JWKS_URL", "").strip()
+    _clean_env(os.getenv("CLERK_JWKS_URL", ""))
     or (f"https://{FRONTEND_API}/.well-known/jwks.json" if FRONTEND_API else "")
 )
 # Optional hardening: comma-separated list of origins allowed in the `azp` claim.
 AUTHORIZED_PARTIES = [
     origin.strip().rstrip("/")
-    for origin in os.getenv("CLERK_AUTHORIZED_PARTIES", "").split(",")
+    for origin in _clean_env(os.getenv("CLERK_AUTHORIZED_PARTIES", "")).split(",")
     if origin.strip()
 ]
 

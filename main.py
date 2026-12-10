@@ -34,7 +34,7 @@ app = FastAPI(title="VideoMind AI", version="1.1.0", lifespan=lifespan)
 # CORS_ALLOW_ORIGINS to a comma-separated list in production.
 _allowed_origins = [
     origin.strip().rstrip("/")
-    for origin in os.getenv("CORS_ALLOW_ORIGINS", "*").split(",")
+    for origin in (os.getenv("CORS_ALLOW_ORIGINS", "*") or "*").strip().strip('"').strip("'").split(",")
     if origin.strip()
 ]
 # Static files change often in this project. Tell browsers to revalidate them,

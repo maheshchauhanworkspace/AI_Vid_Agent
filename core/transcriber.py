@@ -8,19 +8,19 @@ from pydub import AudioSegment
 # We slice each chunk into 25s pieces (with a 5s safety margin) before sending.
 SARVAM_PIECE_SECONDS = 25
 
-WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "base")
+WHISPER_MODEL_NAME = (os.getenv("WHISPER_MODEL", "base") or "").strip().strip('"').strip("'") or "base"
 
 # ── Groq hosted Whisper (free tier) ──────────────────────────────
 # Set GROQ_API_KEY to send audio to Groq instead of running the model here.
 # Groq's free tier allows 25 MB per request, so we send 10-minute FLAC pieces.
-GROQ_API_KEY        = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_STT_MODEL      = os.getenv("GROQ_STT_MODEL", "whisper-large-v3").strip()
+GROQ_API_KEY        = (os.getenv("GROQ_API_KEY", "") or "").strip().strip('"').strip("'")
+GROQ_STT_MODEL      = (os.getenv("GROQ_STT_MODEL", "whisper-large-v3") or "").strip().strip('"').strip("'") or "whisper-large-v3"
 GROQ_STT_URL        = "https://api.groq.com/openai/v1/audio/transcriptions"
-GROQ_PIECE_SECONDS  = int(os.getenv("GROQ_PIECE_SECONDS", "600"))
+GROQ_PIECE_SECONDS  = int((os.getenv("GROQ_PIECE_SECONDS", "600") or "").strip().strip('"').strip("'") or "600")
 
-SARVAM_API_KEY          = os.getenv("SARVAM_API_KEY")
+SARVAM_API_KEY          = ((os.getenv("SARVAM_API_KEY") or "").strip().strip('"').strip("'") or None)
 SARVAM_STT_TRANSLATE_URL = "https://api.sarvam.ai/speech-to-text-translate"
-SARVAM_MODEL            = os.getenv("SARVAM_STT_MODEL", "saaras:v2.5")
+SARVAM_MODEL            = (os.getenv("SARVAM_STT_MODEL", "saaras:v2.5") or "").strip().strip('"').strip("'") or "saaras:v2.5"
 
 # ── Whisper singleton + lock ─────────────────────────────────────
 # Only used when GROQ_API_KEY is empty (local model).
