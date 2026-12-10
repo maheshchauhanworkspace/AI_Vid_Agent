@@ -50,6 +50,7 @@ fpdf2>=2.7.9                      # Lightweight alternative PDF library
 # ── Auth & Persistence ────────────────────────────────────────────────────────
 PyJWT[crypto]>=2.8.0              # Verify Clerk session tokens (RS256 / JWKS)
 pymongo>=4.7.0                    # MongoDB driver for history + chat storage
+certifi>=2024.0.0                 # TLS CA bundle for MongoDB Atlas
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 python-dotenv>=1.0.0              # Load API keys from .env

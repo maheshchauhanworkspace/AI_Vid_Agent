@@ -37,11 +37,18 @@ def get_client() -> MongoClient:
                 raise RuntimeError(
                     "MONGODB_URI is not set. Add your MongoDB connection string to .env."
                 )
+            try:
+                import certifi
+                _tls_kwargs = {"tlsCAFile": certifi.where()}
+            except Exception:
+                _tls_kwargs = {}
             _client = MongoClient(
                 url,
                 serverSelectionTimeoutMS=8000,
                 tz_aware=True,
                 retryWrites=True,
+                tls=True,
+                **_tls_kwargs,
             )
         return _client
 
