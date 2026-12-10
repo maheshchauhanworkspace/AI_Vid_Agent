@@ -11,9 +11,9 @@ ffmpeg-python>=0.2.0              # FFmpeg bindings (FFmpeg binary must be insta
 # are only the local fallback (used when GROQ_API_KEY is empty). They make the
 # install about 2 GB bigger, so you can drop them on a small server if you always
 # set GROQ_API_KEY.
-openai-whisper>=20231117          # OpenAI Whisper (runs locally)
-torch>=2.2.0                      # PyTorch backend for Whisper
-torchaudio>=2.2.0                 # Audio utilities for PyTorch
+# openai-whisper>=20231117       # optional local Whisper fallback (needs torch)
+# torch>=2.2.0                    # optional local Whisper fallback
+# torchaudio>=2.2.0               # optional local Whisper fallback
 
 # ── Translation (Hindi → English) ─────────────────────────────────────────────
 deep-translator>=1.11.4           # Lightweight translation wrapper (Google backend)

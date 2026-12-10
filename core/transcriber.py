@@ -33,7 +33,13 @@ _model_lock = threading.Lock()
 def load_model():
     global _model
     if _model is None:
-        import whisper  # imported here so the app runs without torch installed
+        try:
+            import whisper  # imported here so the app runs without torch installed
+        except ImportError as exc:
+            raise RuntimeError(
+                "Local Whisper needs 'openai-whisper' and 'torch', which are not "
+                "installed. Set GROQ_API_KEY to use Groq's hosted Whisper instead."
+            ) from exc
 
         print(f"Loading Whisper model: {WHISPER_MODEL_NAME} …")
         _model = whisper.load_model(WHISPER_MODEL_NAME)
