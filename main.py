@@ -198,7 +198,12 @@ def _owned_session(session_id: str, user: CurrentUser) -> dict:
 
 
 def _owned_history(history_id: str, user: CurrentUser) -> dict:
-    record = db.get_history(user.user_id, history_id)
+    try:
+        record = db.get_history(user.user_id, history_id)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=503, detail="Database is unavailable. Please try again in a moment.") from exc
     if not record:
         # 404 for both "missing" and "not yours" — do not reveal other users' ids.
         raise HTTPException(status_code=404, detail="History record not found.")
@@ -212,6 +217,26 @@ def get_config():
     return {
         "clerk_publishable_key": PUBLISHABLE_KEY,
         "clerk_frontend_api": FRONTEND_API,
+    }
+
+
+@app.get("/api/health")
+def health():
+    """Liveness + dependency check. Used by Render and for debugging 502s."""
+    db_ok = False
+    try:
+        db_ok = db.db_health()
+    except Exception as exc:
+        print(f"[health] db check failed: {exc}")
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "db": db_ok,
+        "config": {
+            "clerk": bool(PUBLISHABLE_KEY),
+            "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
+            "groq": bool(os.getenv("GROQ_API_KEY")),
+            "mongo": bool(os.getenv("MONGODB_URI") or os.getenv("MONGODB_URL")),
+        },
     }
 
 
@@ -238,7 +263,10 @@ def get_me(user: CurrentUser = Depends(get_current_user)):
 @app.post("/api/upload")
 def upload_video(req: UploadRequest, user: CurrentUser = Depends(get_current_user)):
     """Accept a YouTube URL + language and start the pipeline."""
-    db.touch_user(user.user_id)
+    try:
+        db.touch_user(user.user_id)
+    except Exception as exc:
+        print(f"[db] touch_user failed: {exc}")
     session_id = str(uuid.uuid4())
     history_id = uuid.uuid4().hex
     language   = _normalize_language(req.language)
@@ -265,7 +293,10 @@ def upload_file(
     user: CurrentUser = Depends(get_current_user),
 ):
     """Accept a video/audio file + language and start the pipeline."""
-    db.touch_user(user.user_id)
+    try:
+        db.touch_user(user.user_id)
+    except Exception as exc:
+        print(f"[db] touch_user failed: {exc}")
     session_id = str(uuid.uuid4())
     history_id = uuid.uuid4().hex
     language   = _normalize_language(language)
@@ -310,14 +341,24 @@ def list_history(limit: int = 20, offset: int = 0, user: CurrentUser = Depends(g
         raise HTTPException(status_code=422, detail="limit must be between 1 and 100.")
     if offset < 0:
         raise HTTPException(status_code=422, detail="offset must be 0 or more.")
-    return db.list_histories(user.user_id, limit=limit, offset=offset)
+    try:
+        return db.list_histories(user.user_id, limit=limit, offset=offset)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=503, detail="Database is unavailable. Please try again in a moment.") from exc
 
 
 @app.get("/api/history/{history_id}")
 def get_history(history_id: str, user: CurrentUser = Depends(get_current_user)):
     """Full record: transcript, summary, insights, chatbot and chat turns."""
     record = _owned_history(history_id, user)
-    record["messages"] = db.list_messages(history_id, user.user_id)
+    try:
+        record["messages"] = db.list_messages(history_id, user.user_id)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=503, detail="Database is unavailable. Please try again in a moment.") from exc
     return record
 
 
@@ -397,8 +438,13 @@ def chat_with_history(
         traceback.print_exc()
         raise HTTPException(status_code=500, detail="The chatbot could not answer. Please try again.") from exc
 
-    user_turn = db.add_message(history_id, user.user_id, "user", question)
-    ai_turn   = db.add_message(history_id, user.user_id, "assistant", answer)
+    try:
+        user_turn = db.add_message(history_id, user.user_id, "user", question)
+        ai_turn   = db.add_message(history_id, user.user_id, "assistant", answer)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=503, detail="Database is unavailable. Please try again in a moment.") from exc
     return {"answer": answer, "user_message": user_turn, "ai_message": ai_turn}
 
 

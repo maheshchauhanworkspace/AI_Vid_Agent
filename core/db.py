@@ -44,7 +44,9 @@ def get_client() -> MongoClient:
                 _tls_kwargs = {}
             _client = MongoClient(
                 url,
-                serverSelectionTimeoutMS=8000,
+                serverSelectionTimeoutMS=5000,
+                connectTimeoutMS=5000,
+                socketTimeoutMS=10000,
                 tz_aware=True,
                 retryWrites=True,
                 tls=True,
