@@ -1,0 +1,154 @@
+/* ═══════════════════════════════════════════════════════════════
+   HERO.CSS — Floating text over 3D · text at top, model below
+   ═══════════════════════════════════════════════════════════════ */
+
+.hero {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 30% 50%, rgba(0,245,255,0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 70% 60%, rgba(157,78,221,0.04) 0%, transparent 70%);
+}
+
+/* ── Spline 3D — fills the viewport ────────────────────────────── */
+.spline-wrapper {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: auto;
+}
+.spline-wrapper.loaded {
+  opacity: 1;
+}
+
+#splineViewer,
+spline-viewer {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent !important;
+}
+spline-viewer canvas {
+  background: transparent !important;
+}
+
+/* ── Floating text — top area ──────────────────────────────────── */
+.hero-content {
+  position: absolute;
+  bottom: 80px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  text-align: center;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.hero-content .badge,
+.hero-content .btn-primary {
+  pointer-events: auto;
+}
+
+/* ── Badge ─────────────────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 5px 16px;
+  border: 1px solid rgba(0,245,255,0.3);
+  border-radius: 100px;
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: rgba(0,245,255,0.06);
+  backdrop-filter: blur(6px);
+}
+
+/* ── Heading ───────────────────────────────────────────────────── */
+.hero-content h1 {
+  font-size: clamp(48px, 7vw, 90px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--white);
+  text-shadow: 0 4px 40px rgba(0,0,0,0.5);
+}
+.hero-content h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Tagline ───────────────────────────────────────────────────── */
+.hero-tagline {
+  font-size: 15px;
+  color: var(--white-60);
+  font-family: var(--font-mono);
+  text-shadow: 0 2px 20px rgba(0,0,0,0.4);
+}
+
+/* ── CTA ───────────────────────────────────────────────────────── */
+.hero-content .btn-primary {
+  margin-top: 6px;
+  font-size: 14px;
+  padding: 11px 24px;
+}
+
+/* ── Scroll hint ──────────────────────────────────────────────── */
+.scroll-hint {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  color: var(--white-30);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  animation: scrollHint 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ── Mobile ───────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .hero {
+    height: auto;
+    min-height: 60vh;
+    padding: 120px 20px 50px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .spline-wrapper {
+    display: none !important;
+  }
+
+  .hero-content {
+    position: relative;
+    top: auto;
+    pointer-events: auto;
+  }
+
+  .hero-content h1 {
+    font-size: 40px;
+    text-shadow: none;
+  }
+
+  .hero-tagline {
+    text-shadow: none;
+  }
+
+  .scroll-hint {
+    display: none;
+  }
+}

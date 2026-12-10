@@ -1,0 +1,226 @@
+/* ═══════════════════════════════════════════════════════════════
+   UPLOAD.CSS — Upload Section · Drop Zone · Progress Steps
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Language Selector ─────────────────────────────────────────── */
+.lang-selector {
+  max-width: 600px;
+  margin: 0 auto 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.lang-selector label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--white-60);
+  white-space: nowrap;
+}
+.lang-toggle {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 4px;
+  gap: 4px;
+}
+.lang-btn {
+  padding: 8px 20px;
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--white-60);
+  background: transparent;
+  transition: all 0.25s var(--ease);
+  border: none;
+}
+.lang-btn:hover { color: var(--white); }
+.lang-btn.active {
+  background: var(--cyan);
+  color: #020408;
+  font-weight: 700;
+  box-shadow: 0 2px 12px rgba(0,245,255,0.25);
+}
+.upload-section {
+  padding: 80px 40px 100px;
+  text-align: center;
+}
+.upload-section h2 { margin-bottom: 12px; }
+.upload-section > p { margin-bottom: 48px; font-family: var(--font-mono); font-size: 14px; }
+
+/* ── URL Input Row ─────────────────────────────────────────────── */
+.url-input-row {
+  display: flex;
+  gap: 12px;
+  max-width: 600px;
+  margin: 0 auto 32px;
+}
+.url-input-row input {
+  flex: 1;
+  padding: 14px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  transition: border-color 0.3s;
+}
+.url-input-row input::placeholder { color: var(--white-30); }
+.url-input-row input:focus { border-color: var(--cyan); }
+.url-input-row button {
+  padding: 14px 24px;
+  background: var(--cyan);
+  color: #020408;
+  font-weight: 700;
+  border-radius: var(--radius);
+  font-size: 14px;
+  transition: all 0.3s var(--ease);
+  white-space: nowrap;
+}
+.url-input-row button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,245,255,0.25);
+}
+.url-input-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Divider ───────────────────────────────────────────────────── */
+.divider {
+  color: var(--white-30);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 32px;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── Drop Zone ─────────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 60px 40px;
+  max-width: 600px;
+  margin: 0 auto;
+  transition: all 0.3s var(--ease);
+  cursor: pointer;
+}
+.drop-zone:hover {
+  border-color: var(--white-30);
+  background: var(--surface-2);
+}
+.drop-zone.dragover {
+  border-color: var(--cyan);
+  background: rgba(0,245,255,0.04);
+  box-shadow: 0 0 40px rgba(0,245,255,0.08);
+}
+.drop-zone svg {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  stroke: var(--white-30);
+}
+.drop-zone.dragover svg { stroke: var(--cyan); }
+.drop-zone p { font-size: 16px; color: var(--white-60); margin-bottom: 8px; }
+.drop-zone span { font-size: 13px; color: var(--white-30); font-family: var(--font-mono); }
+.drop-zone input[type="file"] { display: none; }
+
+/* ── Progress Track ────────────────────────────────────────────── */
+.progress-track {
+  max-width: 600px;
+  margin: 40px auto 0;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+}
+.progress-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+.step {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--white-30);
+  padding: 8px 16px;
+  border-radius: 100px;
+  transition: all 0.4s var(--ease);
+  position: relative;
+}
+.step.active {
+  color: var(--cyan);
+  background: rgba(0,245,255,0.08);
+  border: 1px solid rgba(0,245,255,0.2);
+}
+.step.done {
+  color: var(--green);
+}
+.step.done::before {
+  content: '✓ ';
+}
+
+/* ── Scan Bar Animation ────────────────────────────────────────── */
+.scan-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(0,245,255,0.1);
+  overflow: hidden;
+}
+.scan-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: scanLine 1.5s ease-in-out infinite;
+}
+
+/* ── Error Card ────────────────────────────────────────────────── */
+.error-card {
+  max-width: 600px;
+  margin: 24px auto 0;
+  padding: 16px 20px;
+  background: rgba(255,77,106,0.06);
+  border: 1px solid rgba(255,77,106,0.2);
+  border-radius: var(--radius);
+  color: var(--red);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: left;
+}
+
+@media (max-width: 768px) {
+  .upload-section { padding: 60px 20px 80px; }
+  .url-input-row { flex-direction: column; }
+  .drop-zone { padding: 40px 20px; }
+  .progress-steps { flex-wrap: wrap; justify-content: center; }
+}

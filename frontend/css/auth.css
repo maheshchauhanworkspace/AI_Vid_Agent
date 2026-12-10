@@ -1,0 +1,774 @@
+/* ═══════════════════════════════════════════════════════════════
+   AUTH.CSS — Premium dark login: 3D robot stage + Clerk card
+   ═══════════════════════════════════════════════════════════════ */
+
+body.auth-locked {
+  overflow: hidden;
+}
+
+/* ── Gate overlay ──────────────────────────────────────────────── */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(18px, 3vw, 48px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse 62% 58% at 16% 44%, rgba(0, 245, 255, 0.11), transparent 64%),
+    radial-gradient(ellipse 55% 50% at 88% 12%, rgba(157, 78, 221, 0.14), transparent 62%),
+    radial-gradient(ellipse 80% 45% at 70% 108%, rgba(0, 110, 255, 0.10), transparent 60%),
+    #04060c;
+  animation: fadeIn 0.45s ease both;
+}
+
+.auth-gate[hidden] {
+  display: none;
+}
+
+/* Fine technical grid, faded at the edges */
+.auth-gate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(120, 220, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 220, 255, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 45% 50%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 70% at 45% 50%, #000 20%, transparent 78%);
+}
+
+/* Soft vignette so the card reads above the scene */
+.auth-gate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 50%, transparent 40%, rgba(2, 4, 8, 0.72) 100%);
+}
+
+/* ── Layout ────────────────────────────────────────────────────── */
+.auth-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1300px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(352px, 33vw, 414px);
+  column-gap: clamp(24px, 5vw, 88px);
+  align-items: center;
+  pointer-events: none;
+}
+
+/* ── 3D stage ──────────────────────────────────────────────────── */
+.auth-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease);
+}
+
+.auth-stage.is-ready {
+  opacity: 1;
+}
+
+/* The bot sits in a square frame at its real pixel size.
+   A CSS scale would stretch the drawn pixels and blur the scene. */
+.auth-bot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(135vmin, 1000px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+#authRobot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent !important;
+}
+
+#authRobot canvas {
+  background: transparent !important;
+}
+
+/* Light pool under the bot, so it does not look like it floats */
+.auth-bot-glow {
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  width: 46%;
+  height: 10%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0, 245, 255, 0.30), rgba(0, 110, 255, 0.10) 60%, transparent 76%);
+  filter: blur(30px);
+  pointer-events: none;
+}
+
+/* Soft ambient light behind the robot — no ring, no spin, no pulse */
+.auth-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(70vmin, 560px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0, 245, 255, 0.16), rgba(0, 110, 255, 0.08) 44%, transparent 70%);
+  filter: blur(60px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.auth-stage-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: 4%;
+  left: clamp(16px, 2.4vw, 40px);
+  opacity: 0.8;
+  transform: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.24);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── Welcome copy (left column) ─────────────────────────────────── */
+.auth-copy {
+  position: relative;
+  z-index: 3;
+  grid-column: 1;
+  width: 100%;
+  max-width: 470px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 13px;
+  pointer-events: auto;
+  animation: authRise 0.8s var(--ease) both;
+}
+
+.auth-brand {
+  position: absolute;
+  top: clamp(16px, 2.4vw, 34px);
+  left: clamp(16px, 2.4vw, 34px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.auth-brand svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 10px rgba(0, 245, 255, 0.35));
+}
+
+.auth-brand span {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.auth-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 245, 255, 0.22);
+  background: rgba(0, 245, 255, 0.06);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  animation: authBlink 2.6s ease-in-out infinite;
+}
+
+.auth-title {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  color: var(--white);
+}
+
+.auth-title em {
+  font-style: normal;
+  background: linear-gradient(120deg, #00F5FF 0%, #7BE7FF 40%, #9D4EDD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.auth-sub {
+  font-family: var(--font-sans);
+  font-size: clamp(13.5px, 1.05vw, 14.5px);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.58);
+  max-width: 44ch;
+}
+
+/* Three short points under the headline */
+.auth-features {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.auth-features li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 9px rgba(0, 245, 255, 0.85);
+}
+
+/* ── Clerk card ────────────────────────────────────────────────── */
+.auth-card {
+  position: relative;
+  z-index: 3;
+  grid-column: 2;
+  width: 100%;
+  pointer-events: auto;
+  padding: clamp(14px, 1.4vw, 18px);
+  border-radius: 22px;
+  border: 1px solid rgba(0, 245, 255, 0.16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)),
+    rgba(7, 11, 18, 0.82);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+    0 1px 0 rgba(255, 255, 255, 0.10) inset;
+  animation: authRise 0.9s var(--ease) 0.1s both;
+}
+
+/* Glow line along the top edge */
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 245, 255, 0.75), transparent);
+  opacity: 0.9;
+}
+
+.auth-card-head {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.auth-card-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 10px;
+}
+
+.auth-card-eyebrow i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.auth-card-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.auth-card-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.auth-tab {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: all 0.25s var(--ease);
+}
+
+.auth-tab:hover {
+  color: var(--white);
+}
+
+.auth-tab.is-active {
+  font-weight: 600;
+  color: #020408;
+  background: linear-gradient(135deg, #9CFBFF, #00F5FF);
+  box-shadow: 0 4px 18px rgba(0, 245, 255, 0.28);
+}
+
+.auth-mount {
+  display: flex;
+  justify-content: center;
+  min-height: 60px;
+  padding: 2px;
+  border-radius: 16px;
+  background: rgba(2, 5, 9, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.clerk-mount-node {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* ── Clerk text colours ─────────────────────────────────────────
+   The SDK theme can miss. These rules keep every label readable
+   on the dark card, whatever theme Clerk builds. */
+#clerkMount .cl-rootBox,
+#clerkMount .cl-card {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#clerkMount h1,
+#clerkMount h2,
+#clerkMount p,
+#clerkMount label,
+#clerkMount span,
+#clerkMount div,
+#clerkMount a {
+  color: #FFFFFF !important;
+}
+
+#clerkMount .cl-headerSubtitle,
+#clerkMount .cl-dividerText,
+#clerkMount .cl-footerActionText,
+#clerkMount .cl-formFieldHintText,
+#clerkMount .cl-otpCodeFieldInputDivider {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+
+#clerkMount .cl-footerActionLink,
+#clerkMount .cl-formFieldAction,
+#clerkMount .cl-identityPreviewEditButton {
+  color: #00F5FF !important;
+}
+
+/* Social buttons and inputs sit on the dark glass */
+#clerkMount .cl-socialButtonsBlockButton {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+#clerkMount .cl-socialButtonsBlockButton:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+#clerkMount .cl-dividerLine {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+#clerkMount .cl-formFieldInput {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  caret-color: #00F5FF;
+}
+
+#clerkMount .cl-formFieldInput:focus {
+  border-color: rgba(0, 245, 255, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.12) !important;
+}
+
+#clerkMount .cl-formFieldInput::placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Clerk draws a black strip under its form. Drop it, so the card stays one surface. */
+#clerkMount .cl-footer {
+  background: transparent !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Primary button keeps dark text on the cyan fill */
+#clerkMount .cl-formButtonPrimary,
+#clerkMount .cl-formButtonPrimary * {
+  color: #020408 !important;
+}
+
+.auth-card-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.auth-gate-message {
+  margin-top: 16px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--white-60);
+}
+
+.auth-gate-message.is-error {
+  background: rgba(255, 77, 106, 0.06);
+  border-color: rgba(255, 77, 106, 0.25);
+  color: var(--red);
+}
+
+.auth-gate-message[hidden] {
+  display: none;
+}
+
+/* Fallback text while Clerk loads */
+.auth-loading {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--white-30);
+  text-align: center;
+  padding: 18px 0;
+}
+
+/* ── Motion ────────────────────────────────────────────────────── */
+@keyframes authRise {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes authBlink {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 1; }
+}
+
+/* ── Tablet and small laptops ──────────────────────────────────── */
+@media (max-width: 1080px) {
+  .auth-gate {
+    align-items: flex-start;
+  }
+
+  .auth-shell {
+    display: block;
+    max-width: 520px;
+    min-height: 0;
+    margin: 0 auto;
+    padding-top: calc(32vh - 14px);
+  }
+
+  .auth-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 32vh;
+    min-height: 210px;
+    -webkit-mask-image: linear-gradient(#000 80%, transparent 100%);
+    mask-image: linear-gradient(#000 80%, transparent 100%);
+  }
+
+  .auth-bot {
+    left: 50%;
+    top: 50%;
+    width: min(92vh, 620px);
+  }
+
+  .auth-halo {
+    left: 50%;
+    top: 50%;
+    width: min(90vw, 460px);
+  }
+
+  /* Room for the form matters more than the extra points here. */
+  .auth-features {
+    display: none;
+  }
+
+  .auth-stage-hint {
+    display: none;
+  }
+
+  .auth-brand {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .auth-copy {
+    align-items: center;
+    text-align: center;
+    max-width: none;
+    margin: 0 auto 20px;
+  }
+
+  .auth-card {
+    max-width: 470px;
+    margin: 0 auto;
+  }
+
+  .auth-title {
+    font-size: clamp(28px, 5.6vw, 38px);
+  }
+
+  .auth-sub {
+    max-width: 44ch;
+  }
+}
+
+/* ── Phones ────────────────────────────────────────────────────── */
+@media (max-width: 560px) {
+  .auth-gate {
+    padding: 14px;
+  }
+
+  .auth-shell {
+    padding-top: calc(32vh + 10px);
+  }
+
+  .auth-stage {
+    height: 32vh;
+    min-height: 190px;
+  }
+
+  .auth-bot {
+    left: 50%;
+    top: 50%;
+    width: min(70vh, 420px);
+  }
+
+  .auth-stage-hint {
+    display: none;
+  }
+
+  /* The card needs the room more than the points do. */
+  .auth-features {
+    display: none;
+  }
+
+  .auth-brand svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .auth-brand span {
+    font-size: 18px;
+  }
+
+  .auth-title {
+    font-size: 28px;
+    letter-spacing: -0.03em;
+  }
+
+  .auth-sub {
+    font-size: 13.5px;
+  }
+
+  .auth-card {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  .auth-card-title {
+    font-size: 17px;
+  }
+
+  .auth-gate::before {
+    background-size: 44px 44px;
+  }
+}
+
+/* Respect reduced motion — no glow pulse, no spin */
+@media (prefers-reduced-motion: reduce) {
+  .auth-gate,
+  .auth-copy,
+  .auth-card,
+  .auth-chip::before {
+    animation: none !important;
+  }
+
+  .auth-stage {
+    opacity: 1;
+  }
+}
+
+/* Short laptop screens: keep the card in view */
+@media (max-height: 820px) and (min-width: 1081px) {
+  .auth-features {
+    display: none;
+  }
+
+  .auth-title {
+    font-size: clamp(26px, 2.6vw, 34px);
+  }
+}
+
+/* ── Navbar user chip ──────────────────────────────────────────── */
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 100px;
+  max-width: 260px;
+}
+
+.nav-user[hidden] {
+  display: none;
+}
+
+.nav-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(0, 245, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.nav-avatar[hidden] {
+  display: none;
+}
+
+.nav-user-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--white-80);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-signout {
+  background: transparent;
+  color: var(--white-60);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  transition: all 0.25s var(--ease);
+  white-space: nowrap;
+}
+
+.nav-signout:hover {
+  color: var(--white);
+  border-color: var(--white-30);
+  background: var(--surface-2);
+}
+
+.nav-link-btn {
+  background: transparent;
+  color: var(--white-60);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0;
+  transition: color 0.3s;
+}
+
+.nav-link-btn:hover {
+  color: var(--white);
+}
+
+.nav-link-btn[hidden] {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .nav-user-name { display: none; }
+  .nav-links { gap: 20px; }
+}
+
+@media (max-width: 768px) {
+  .mobile-drawer .nav-user {
+    max-width: none;
+    justify-content: space-between;
+  }
+  .mobile-drawer .nav-signout[hidden] { display: none; }
+}

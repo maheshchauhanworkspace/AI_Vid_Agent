@@ -1,0 +1,58 @@
+# ── AI Meeting Assistant ── requirements.txt ──────────────────────────────────
+# Python >= 3.10 recommended
+
+# ── Audio / Video acquisition ─────────────────────────────────────────────────
+yt-dlp>=2026.8.19                  # Download audio from YouTube URLs
+pydub>=0.25.1                     # Audio file manipulation / format conversion
+ffmpeg-python>=0.2.0              # FFmpeg bindings (FFmpeg binary must be installed separately)
+
+# ── Speech-to-Text ────────────────────────────────────────────────────────────
+# The app uses Groq's hosted Whisper when GROQ_API_KEY is set. The packages below
+# are only the local fallback (used when GROQ_API_KEY is empty). They make the
+# install about 2 GB bigger, so you can drop them on a small server if you always
+# set GROQ_API_KEY.
+openai-whisper>=20231117          # OpenAI Whisper (runs locally)
+torch>=2.2.0                      # PyTorch backend for Whisper
+torchaudio>=2.2.0                 # Audio utilities for PyTorch
+
+# ── Translation (Hindi → English) ─────────────────────────────────────────────
+deep-translator>=1.11.4           # Lightweight translation wrapper (Google backend)
+
+# ── LLM Orchestration — LangChain LCEL + Gemini ───────────────────────────────
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-community>=0.2.0
+langchain-google-genai>=2.0.0     # LangChain wrapper for Google Gemini API
+langchain-text-splitters>=0.2.0   # Text splitting for summarization & RAG
+
+# ── Web Server (FastAPI) ──────────────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# ── RAG Pipeline ──────────────────────────────────────────────────────────────
+chromadb>=0.5.0                   # Local vector store
+langchain-chroma>=0.1.0           # LangChain ↔ Chroma bridge
+sentence-transformers>=3.0.0      # HuggingFace embedding models
+langchain-huggingface>=0.0.3      # LangChain ↔ HuggingFace embeddings bridge
+huggingface-hub>=0.23.0           # Model downloading from HuggingFace Hub
+tiktoken>=0.7.0                   # Token counting for text splitting
+
+# ── Streamlit UI ──────────────────────────────────────────────────────────────
+streamlit>=1.35.0
+streamlit-extras>=0.4.0           # Additional Streamlit widgets / utilities
+watchdog>=4.0.0                   # File-change watcher (improves Streamlit hot-reload)
+
+# ── PDF & TXT Export ──────────────────────────────────────────────────────────
+reportlab>=4.2.0                  # PDF generation
+fpdf2>=2.7.9                      # Lightweight alternative PDF library
+
+# ── Auth & Persistence ────────────────────────────────────────────────────────
+PyJWT[crypto]>=2.8.0              # Verify Clerk session tokens (RS256 / JWKS)
+pymongo>=4.7.0                    # MongoDB driver for history + chat storage
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0              # Load API keys from .env
+numpy>=1.26.0
+tqdm>=4.66.0                      # Progress bars
+requests>=2.32.0

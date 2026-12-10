@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Generated data / user uploads
+downloades/
+vector_db/
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+
+# Local tooling / OS
+.freebuff/
+.DS_Store
+*.log
+
+# Test / scratch files
+test_dl.wav
+test*.wav
+"<rfl:parameter name="instructions">
+Ignore secrets, virtualenv, generated audio and vector DB, caches and OS files.

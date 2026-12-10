@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VideoMind AI — Ask Anything About Any Video</title>
+  <meta name="description" content="Upload a video or paste a YouTube URL. Our AI transcribes, understands, and answers your questions instantly using RAG." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="/css/global.css?v=25" />
+  <link rel="stylesheet" href="/css/animations.css?v=25" />
+  <link rel="stylesheet" href="/css/hero.css?v=25" />
+  <link rel="stylesheet" href="/css/upload.css?v=25" />
+  <link rel="stylesheet" href="/css/chat.css?v=25" />
+  <link rel="stylesheet" href="/css/history.css?v=25" />
+  <link rel="stylesheet" href="/css/auth.css?v=44" />
+
+  <!-- Favicon (inline SVG) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+</head>
+<body>
+
+  <!-- ═══ Background Decoration ═══ -->
+  <div class="bg-orb bg-orb--cyan"></div>
+  <div class="bg-orb bg-orb--violet"></div>
+  <div class="grain-overlay"></div>
+
+  <!-- ═══ Auth Gate (shown when signed out) ═══ -->
+  <div class="auth-gate" id="authGate" hidden>
+    <!-- 3D robot — the centrepiece. It follows the cursor on its own. -->
+    <div class="auth-stage" id="authStage" aria-hidden="true">
+      <div class="auth-halo"></div>
+      <div class="auth-bot" id="authBot">
+        <div class="auth-bot-glow"></div>
+        <spline-viewer
+          id="authRobot"
+          url="/assets/r4x-bot.spline"
+          background="transparent"
+          loading-anim-type="none"
+        ></spline-viewer>
+      </div>
+      <span class="auth-stage-hint">Move your cursor — the robot follows</span>
+    </div>
+
+    <div class="auth-brand">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 2L33.588 10v16L18 34 2.412 26V10L18 2z" stroke="#00F5FF" stroke-width="2" fill="none"/>
+        <path d="M18 10l8.66 5v10L18 30l-8.66-5V15L18 10z" fill="rgba(0,245,255,0.15)" stroke="#00F5FF" stroke-width="1"/>
+        <circle cx="18" cy="20" r="3" fill="#00F5FF"/>
+      </svg>
+      <span>VideoMind</span>
+    </div>
+
+    <div class="auth-shell">
+      <!-- Welcome copy on the left, Clerk card on the right -->
+      <div class="auth-copy">
+        <span class="auth-chip">AI video intelligence</span>
+        <h1 class="auth-title">Talk to <em>any video.</em></h1>
+        <p class="auth-sub">
+          Turn hours of footage into a transcript, a summary and a chatbot
+          that answers from that video alone.
+        </p>
+
+        <ul class="auth-features">
+          <li>Transcripts in English or Hinglish</li>
+          <li>Summary, action items and key decisions</li>
+          <li>Answers taken from that video only</li>
+        </ul>
+      </div>
+
+      <section class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Sign in or create an account">
+            <button class="auth-tab is-active" id="authTabSignIn" type="button" role="tab"
+              aria-selected="true" aria-controls="clerkMount">Sign in</button>
+            <button class="auth-tab" id="authTabSignUp" type="button" role="tab"
+              aria-selected="false" aria-controls="clerkMount">Create account</button>
+          </div>
+          <div class="auth-mount" id="clerkMount">
+            <p class="auth-loading">Loading sign-in…</p>
+          </div>
+          <div class="auth-gate-message" id="authGateMessage" hidden></div>
+        <p class="auth-card-foot">Your transcripts, summaries and chats stay in your account only.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══ Navbar ═══ -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <!-- Hexagon Logo SVG -->
+      <svg class="nav-logo" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 2L33.588 10v16L18 34 2.412 26V10L18 2z" stroke="#00F5FF" stroke-width="2" fill="none"/>
+        <path d="M18 10l8.66 5v10L18 30l-8.66-5V15L18 10z" fill="rgba(0,245,255,0.15)" stroke="#00F5FF" stroke-width="1"/>
+        <circle cx="18" cy="20" r="3" fill="#00F5FF"/>
+      </svg>
+      <span>VideoMind</span>
+    </div>
+
+    <div class="nav-links">
+      <button class="nav-link-btn" id="historyNavBtn" hidden>History</button>
+      <a href="#upload">Upload</a>
+      <button class="btn-try" onclick="document.getElementById('upload').scrollIntoView({behavior:'smooth'})">Try Now</button>
+
+      <!-- Signed-in user -->
+      <div class="nav-user" id="navUser" hidden>
+        <img class="nav-avatar" id="navAvatar" alt="" hidden />
+        <span class="nav-user-name" id="navUserName">Account</span>
+        <button class="nav-signout" id="signOutBtn" type="button">Sign out</button>
+      </div>
+    </div>
+
+    <!-- Mobile hamburger -->
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Mobile drawer -->
+  <div class="mobile-drawer" id="mobileDrawer">
+    <a href="#upload">Upload</a>
+    <button class="nav-link-btn" id="historyBtnMobile" hidden>My history</button>
+    <button class="btn-try" onclick="document.getElementById('upload').scrollIntoView({behavior:'smooth'})">Try Now</button>
+    <button class="nav-signout" id="signOutBtnMobile" type="button" hidden>Sign out</button>
+  </div>
+
+  <!-- ═══ HERO SECTION ═══ -->
+  <section class="hero">
+    <!-- Spline 3D — the centrepiece -->
+    <div class="spline-wrapper" id="splineWrapper">
+      <spline-viewer
+        url="https://prod.spline.design/ua2YJdN6SCx9W1Tr/scene.splinecode"
+        background="transparent"
+        loading-anim-type="none"
+        id="splineViewer"
+      ></spline-viewer>
+    </div>
+
+    <!-- Floating text — top area, 3D visible below -->
+    <div class="hero-content">
+      <span class="badge animate-in delay-1">AI-Powered Video Intelligence</span>
+      <h1 class="animate-in delay-2">Video<em>Mind</em></h1>
+      <p class="hero-tagline animate-in delay-3">Ask anything about any video.</p>
+      <button class="btn-primary animate-in delay-4" onclick="document.getElementById('upload').scrollIntoView({behavior:'smooth'})">
+        Get Started →
+      </button>
+    </div>
+
+    <div class="scroll-hint">↓</div>
+  </section>
+
+  <!-- ═══ UPLOAD SECTION ═══ -->
+  <section id="upload" class="upload-section">
+    <h2 class="animate-in">Drop Your Video</h2>
+    <p class="animate-in delay-1">Supports YouTube URLs and local MP4 / MOV / WebM files</p>
+
+    <!-- Language Selector -->
+    <div class="lang-selector animate-in delay-1">
+      <label for="langSelect">Audio language:</label>
+      <div class="lang-toggle">
+        <button id="langBtn-english" class="lang-btn active" onclick="setLanguage('english')">🇬🇧 English</button>
+        <button id="langBtn-hinglish" class="lang-btn" onclick="setLanguage('hinglish')">🇮🇳 Hinglish</button>
+      </div>
+    </div>
+
+    <!-- URL Input -->
+    <div class="url-input-row animate-in delay-2">
+      <input type="text" id="videoUrl" placeholder="https://youtube.com/watch?v=..." />
+      <button onclick="handleUrlSubmit()">Analyze →</button>
+    </div>
+
+    <div class="divider animate-in delay-3">or drag & drop a file</div>
+
+    <!-- Drop Zone -->
+    <div class="drop-zone animate-in delay-4" id="dropZone">
+      <input type="file" id="fileInput" accept="video/*,audio/*,.mp4,.mov,.webm,.wav,.mp3" />
+      <svg viewBox="0 0 48 48" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 32V16M24 16l-7 7M24 16l7 7"/>
+        <path d="M8 32v4a4 4 0 004 4h24a4 4 0 004-4v-4"/>
+      </svg>
+      <p>Drop video file here</p>
+      <span>MP4, MOV, WebM up to 500MB</span>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="progress-track" id="progressTrack" style="display:none">
+      <div class="progress-steps">
+        <span class="step" id="step-upload">Uploading</span>
+        <span class="step" id="step-transcribe">Transcribing</span>
+        <span class="step" id="step-index">Indexing</span>
+        <span class="step" id="step-ready">Ready</span>
+      </div>
+      <div class="scan-bar"></div>
+    </div>
+  </section>
+
+  <!-- ═══ RESULTS SECTION ═══ -->
+  <section id="chat" class="chat-section">
+    <div class="results-container">
+
+      <!-- ── Summary Hero ── -->
+      <div class="summary-hero">
+        <div class="summary-hero-header">
+          <div class="summary-hero-meta">
+            <span class="summary-label">📋 AI Summary</span>
+            <h2 id="videoTitle" class="summary-video-title">Analyzing your video…</h2>
+            <span class="summary-word-badge" id="wordCount">-- words transcribed</span>
+          </div>
+          <button class="summary-copy-btn" onclick="copySummary()" title="Copy summary">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+        <div class="summary-body" id="summaryText">Generating summary…</div>
+      </div>
+
+      <!-- ── Insight Cards Grid ── -->
+      <div class="insight-grid">
+        <div class="insight-card insight-card--action">
+          <div class="insight-card-header">
+            <span class="insight-icon">✅</span>
+            <h4>Action Items</h4>
+          </div>
+          <div class="insight-card-body" id="actionItems">—</div>
+        </div>
+        <div class="insight-card insight-card--decision">
+          <div class="insight-card-header">
+            <span class="insight-icon">🔑</span>
+            <h4>Key Decisions</h4>
+          </div>
+          <div class="insight-card-body" id="keyDecisions">—</div>
+        </div>
+        <div class="insight-card insight-card--question">
+          <div class="insight-card-header">
+            <span class="insight-icon">❓</span>
+            <h4>Open Questions</h4>
+          </div>
+          <div class="insight-card-body" id="openQuestions">—</div>
+        </div>
+      </div>
+
+      <!-- ── Original Transcript ── -->
+      <details class="transcript-panel" id="transcriptPanel">
+        <summary>
+          <span>📄 Original transcript</span>
+          <span class="transcript-word-count" id="transcriptWordCount"></span>
+        </summary>
+        <div class="transcript-body" id="transcriptBody"></div>
+      </details>
+
+      <!-- ── Chat Window ── -->
+      <div class="chat-window">
+        <div class="chat-header">
+          <div class="chat-spline-orb"></div>
+          <div>
+            <h3 id="chatTitle">Ask VideoMind AI</h3>
+            <span class="status-dot">Answers only from this transcript</span>
+          </div>
+        </div>
+        <div class="messages" id="messages">
+          <div class="message ai">
+            <p>Upload a video or open a transcript from your history. The chatbot will answer from that transcript only.</p>
+          </div>
+        </div>
+        <div class="typing-indicator" id="typingIndicator" style="display:none">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="chat-input-bar">
+          <textarea id="chatInput" placeholder="Ask anything about the video…" rows="1"
+            onkeydown="handleChatKey(event)"></textarea>
+          <button onclick="sendMessage()" aria-label="Send message">
+            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+        <p class="input-hint">Press Enter to send · Shift+Enter for new line</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══ History Panel ═══ -->
+  <div class="history-backdrop" id="historyBackdrop"></div>
+  <aside class="history-panel" id="historyPanel" aria-hidden="true" aria-label="Transcript history">
+    <div class="history-panel-header">
+      <h3>Your transcripts</h3>
+      <div class="history-panel-actions">
+        <button class="history-icon-btn" id="historyRefresh" type="button" title="Refresh" aria-label="Refresh history">↻</button>
+        <button class="history-icon-btn" id="historyClose" type="button" title="Close" aria-label="Close history">✕</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </aside>
+
+  <!-- Spline Viewer (web component) — one loader for the hero and the login robot -->
+  <script>
+    (function () {
+      const VIEWER_SRC = 'https://unpkg.com/@splinetool/viewer@1.12.98/build/spline-viewer.js';
+      let viewerPromise = null;
+
+      window.loadSplineViewer = function loadSplineViewer() {
+        if (window.customElements.get('spline-viewer')) return Promise.resolve();
+        if (viewerPromise) return viewerPromise;
+
+        viewerPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.type = 'module';
+          script.src = VIEWER_SRC;
+          script.onload = () => resolve();
+          script.onerror = () => {
+            viewerPromise = null;
+            reject(new Error('Spline viewer did not load.'));
+          };
+          document.head.appendChild(script);
+        });
+        return viewerPromise;
+      };
+
+      /* ── Hero scene: desktop only, as before ── */
+      const wrapper = document.getElementById('splineWrapper');
+      const desktopViewport = window.matchMedia('(min-width: 769px)');
+
+      function loadHero() {
+        if (!wrapper || !desktopViewport.matches || wrapper.dataset.loading) return;
+        const bounds = wrapper.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+
+        wrapper.dataset.loading = 'true';
+        wrapper.classList.add('loaded');
+        window.loadSplineViewer().catch(() => {
+          delete wrapper.dataset.loading;
+          console.error('Unable to load the Spline viewer.');
+        });
+      }
+
+      // The hero sits behind the login gate, so load it only after sign-in.
+      document.addEventListener('auth:change', (event) => {
+        if (event.detail && event.detail.user) loadHero();
+      });
+      desktopViewport.addEventListener('change', loadHero);
+
+      /* ── Login robot: fade in when the scene is ready ── */
+      const stage = document.getElementById('authStage');
+      const robot = document.getElementById('authRobot');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      if (stage && robot && !reduceMotion.matches) {
+        const ready = () => stage.classList.add('is-ready');
+
+        // Keep the robot and the heart bubble. Drop the promo board, the floor
+        // and the white UI corners, which belong to the original hero layout.
+        const DROP = new Set([
+          'Board', 'Floor', 'Rectangle 3',
+          'Message', 'Message 2', 'Message 3', 'Shape 0', 'Text', 'Text 2',
+          'Cursor Target',
+        ]);
+        const dressScene = () => {
+          const app = robot._spline;
+          if (!app || typeof app.getAllObjects !== 'function') return false;
+          app.getAllObjects().forEach((object) => {
+            if (DROP.has(object.name)) object.visible = false;
+          });
+          return true;
+        };
+
+        // The scene's own animation can switch these back on, so keep them off
+        // while the gate is on screen.
+        const keepDressed = () => {
+          if (window.__dressTimer) return;
+          let ticks = 0;
+          window.__dressTimer = setInterval(() => {
+            if (dressScene() && !window.__robotDressed) {
+              window.__robotDressed = true;
+              console.info('[spline] login scene dressed');
+            }
+            if (++ticks > 30) { clearInterval(window.__dressTimer); window.__dressTimer = null; }
+          }, 500);
+        };
+
+        robot.addEventListener('load', () => {
+          ready();
+          requestAnimationFrame(dressScene);
+        });
+        // The scene can finish loading before this script runs, so start now.
+        keepDressed();
+
+        // The glow still appears if the scene is slow to draw.
+        setTimeout(ready, 7000);
+        window.loadSplineViewer().catch((err) => {
+          console.warn('Robot scene skipped:', err.message);
+          ready();
+        });
+      } else if (stage) {
+        stage.classList.add('is-ready');
+      }
+
+      // Signed in: stop the login scene so only one WebGL canvas runs.
+      window.stopAuthRobot = () => {
+        if (!stage) return;
+        stage.style.display = 'none';
+        if (window.__dressTimer) { clearInterval(window.__dressTimer); window.__dressTimer = null; }
+      };
+    })();
+  </script>
+
+  <!-- Scripts (order matters) -->
+  <script src="/js/api.js?v=25"></script>
+  <script src="/js/auth.js?v=28"></script>
+  <script src="/js/history.js?v=25"></script>
+  <script src="/js/main.js?v=25"></script>
+  <script src="/js/upload.js?v=25"></script>
+  <script src="/js/chat.js?v=25"></script>
+
+</body>
+</html>
