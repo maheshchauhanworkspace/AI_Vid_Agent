@@ -24,7 +24,4 @@ services:
         value: whisper-large-v3
       - key: WHISPER_MODEL
         value: base
-    disk:
-      name: data
-      mountPath: /app/downloades
-      sizeGB: 1
+    
