@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.env.*
+downloades
+vector_db
+.freebuff
+*.wav
+*.mp3
+*.flac
+*.zip
+test.py
+test_dl.wav
+image.png
