@@ -1,37 +1,40 @@
 import os
 import re
+import hashlib
 import threading
 import uuid
 from typing import Optional
 import chromadb
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 CHROMA_DIR = "vector_db"
 COLLECTION_NAME = "meeting_transcript"
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 _embeddings = None
 _embeddings_lock = threading.Lock()
+
+
+def _model_tag() -> str:
+    return hashlib.md5(EMBEDDING_MODEL.encode()).hexdigest()[:6]
 
 
 def _make_collection_name(session_id: Optional[str] = None) -> str:
     """Build a unique, Chroma-valid collection name so each video stays isolated."""
     raw = session_id or uuid.uuid4().hex
     sanitized = re.sub(r"[^a-zA-Z0-9_-]", "_", raw)
-    return f"video_{sanitized}"[:63]
+    return f"video_{sanitized}_{_model_tag()}"[:63]
 
 
 def get_embeddings():
     global _embeddings
     with _embeddings_lock:
         if _embeddings is None:
-            _embeddings = HuggingFaceEmbeddings(
-                model_name=EMBEDDING_MODEL,
-                model_kwargs={"device": "cpu"},
-            )
+            api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip().strip('"').strip("'") or None
+            _embeddings = GoogleGenerativeAIEmbeddings(model=EMBEDDING_MODEL, google_api_key=api_key)
     return _embeddings
 
 
@@ -53,10 +56,6 @@ def build_vector_store(transcript: str, session_id: Optional[str] = None) -> Chr
 
     embeddings = get_embeddings()
 
-    # Drop any existing collection with this name before indexing. Without this,
-    # Chroma appends to the collection, so a re-used session id would keep chunks
-    # from a previous (possibly unrelated) video and the retriever would answer
-    # from the wrong transcript.
     client = chromadb.PersistentClient(path=CHROMA_DIR)
     try:
         client.delete_collection(collection_name)
@@ -115,4 +114,3 @@ def get_retriever(vector_store: Chroma, k: int = 4):
         search_type="similarity",
         search_kwargs={"k": k},
     )
-
