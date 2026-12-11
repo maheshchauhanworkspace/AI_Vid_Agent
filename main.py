@@ -236,6 +236,7 @@ def health():
             "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
             "groq": bool(os.getenv("GROQ_API_KEY")),
             "mongo": bool(os.getenv("MONGODB_URI") or os.getenv("MONGODB_URL")),
+            "yt_cookies": bool(os.getenv("YT_COOKIES_B64") or os.getenv("YT_COOKIES")),
         },
     }
 
