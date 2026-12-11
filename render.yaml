@@ -20,6 +20,10 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: YT_COOKIES_B64
+        sync: false
+      - key: YT_PLAYER_CLIENT
+        value: visionos
       - key: GROQ_STT_MODEL
         value: whisper-large-v3
       - key: WHISPER_MODEL
