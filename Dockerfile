@@ -5,6 +5,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
+# Deno lets yt-dlp solve YouTube's JavaScript challenge for the signed-in
+# "web" client. Without a JS runtime, YouTube returns no audio formats.
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
 WORKDIR /app
 
 COPY Requirements.txt .

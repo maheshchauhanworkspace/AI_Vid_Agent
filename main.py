@@ -228,6 +228,12 @@ def health():
         db_ok = db.db_health()
     except Exception as exc:
         print(f"[health] db check failed: {exc}")
+    try:
+        from utils.audio_processor import cookie_status
+
+        cookies = cookie_status()
+    except Exception as exc:
+        cookies = {"set": True, "ok": False, "detail": str(exc)[:200]}
     return {
         "status": "ok" if db_ok else "degraded",
         "db": db_ok,
@@ -236,7 +242,10 @@ def health():
             "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
             "groq": bool(os.getenv("GROQ_API_KEY")),
             "mongo": bool(os.getenv("MONGODB_URI") or os.getenv("MONGODB_URL")),
-            "yt_cookies": bool(os.getenv("YT_COOKIES_B64") or os.getenv("YT_COOKIES")),
+            "yt_cookies": cookies.get("set", False),
+            "yt_cookie_valid": cookies.get("ok", False),
+            "yt_cookie_login": bool(cookies.get("login_cookies")),
+            "yt_cookie_count": cookies.get("count", 0),
         },
     }
 

@@ -41,8 +41,22 @@ def _decode_cookie_value(value: str) -> str:
         return ""
 
 
-def _cookies_path():
-    """Return a path to a Netscape cookies.txt file, or None.
+# Cookie names that only a signed-in YouTube session has. A cookie file
+# without them cannot pass YouTube's bot check.
+_LOGIN_COOKIE_NAMES = (
+    "SID",
+    "HSID",
+    "SSID",
+    "APISID",
+    "SAPISID",
+    "LOGIN_INFO",
+    "__Secure-1PSID",
+    "__Secure-3PSID",
+)
+
+
+def _cookie_text():
+    """Return the Netscape cookies.txt text from the env, or None.
 
     YouTube blocks datacenter IPs (like Render) with a "Sign in to confirm
     you're not a bot" check. A logged-in cookie file gets past it. On a server
@@ -56,30 +70,69 @@ def _cookies_path():
     if not b64 and not raw:
         return None
 
-    text = ""
     if b64:
         text = _decode_cookie_value(b64)
-        if not _looks_like_cookie_text(text):
-            # Accept raw cookie text pasted into YT_COOKIES_B64 by mistake.
-            if _looks_like_cookie_text(b64):
-                text = b64
-            else:
-                raise RuntimeError(
-                    "YT_COOKIES_B64 is set, but it is not a valid base64 Netscape "
-                    "cookie file. Run this on your Mac: base64 -i cookies.txt | pbcopy, "
-                    "then paste the output into YT_COOKIES_B64. Export the cookies from "
-                    "youtube.com while you are logged in."
-                )
-    elif os.path.isfile(raw):
-        return raw
-    elif _looks_like_cookie_text(raw):
-        text = raw
-    else:
+        if _looks_like_cookie_text(text):
+            return text
+        # Accept raw cookie text pasted into YT_COOKIES_B64 by mistake.
+        if _looks_like_cookie_text(b64):
+            return b64
         raise RuntimeError(
-            "YT_COOKIES is set, but no file exists at that path and the value is "
-            "not cookie text. Set YT_COOKIES to a cookies.txt path, or use YT_COOKIES_B64."
+            "YT_COOKIES_B64 is set, but it is not a valid base64 Netscape "
+            "cookie file. Run this on your Mac: base64 -i cookies.txt | pbcopy, "
+            "then paste the output into YT_COOKIES_B64. Export the cookies from "
+            "youtube.com while you are logged in."
         )
+    if os.path.isfile(raw):
+        with open(raw, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    if _looks_like_cookie_text(raw):
+        return raw
+    raise RuntimeError(
+        "YT_COOKIES is set, but no file exists at that path and the value is "
+        "not cookie text. Set YT_COOKIES to a cookies.txt path, or use YT_COOKIES_B64."
+    )
 
+
+def _cookie_names(text: str) -> set:
+    """Return the cookie names in a Netscape cookie file."""
+    names = set()
+    for line in text.splitlines():
+        row = line.strip()
+        if not row:
+            continue
+        if row.startswith("#"):
+            if not row.startswith("#HttpOnly_"):
+                continue
+            row = row[len("#HttpOnly_") :]
+        parts = row.split("\t")
+        if len(parts) >= 7:
+            names.add(parts[5].strip())
+    return names
+
+
+def cookie_status() -> dict:
+    """Say if the cookie env vars hold a signed-in YouTube cookie file.
+
+    Returns no cookie values, so it is safe to show in the health check.
+    """
+    try:
+        text = _cookie_text()
+    except RuntimeError as exc:
+        return {"set": True, "ok": False, "detail": str(exc)}
+    if not text:
+        return {"set": False, "ok": False}
+    names = _cookie_names(text)
+    login = sorted(name for name in names if name in _LOGIN_COOKIE_NAMES)
+    print(f"[yt-dlp] cookie file: {len(names)} cookies, login cookies: {login}")
+    return {"set": True, "ok": True, "count": len(names), "login_cookies": login}
+
+
+def _cookies_path():
+    """Write the cookie file to disk and return its path, or None."""
+    text = _cookie_text()
+    if not text:
+        return None
     path = os.path.join(DOWNLOAD_DIR, ".yt_cookies.txt")
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
@@ -108,15 +161,33 @@ def _download_opts(clients) -> dict:
     return opts
 
 
-def _download_help(has_cookies: bool, exc) -> str:
+def _short_error(exc) -> str:
+    """Return the last line of a yt-dlp error, without the ERROR: prefix."""
+    text = str(exc or "").replace("ERROR: ", "")
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return (lines[-1] if lines else "")[:300]
+
+
+def _download_help(has_cookies: bool, exc, cookie_info=None) -> str:
     reason = str(exc or "").lower()
+    said = _short_error(exc)
+    tail = f"\n\nYouTube said: {said}" if said else ""
     if "confirm you" in reason or "not a bot" in reason:
         if has_cookies:
+            info = cookie_info or {}
+            login = info.get("login_cookies") or []
+            if not login:
+                return (
+                    "YouTube blocked this download. Your cookie file has no sign-in "
+                    "cookies, so YouTube sees a guest. Open youtube.com in a browser "
+                    "where you are logged in, export the cookies again, and set "
+                    "YT_COOKIES_B64." + tail
+                )
             return (
-                "YouTube still blocked this download even with your cookies. The cookies "
-                "are probably expired, or they were exported from a page that was not "
-                "logged in. Open youtube.com while logged in, export fresh cookies, and "
-                "set YT_COOKIES_B64 again."
+                "YouTube still blocked this download even with your sign-in cookies. "
+                "The cookies may be expired, or YouTube may not accept them from "
+                "Render's server. Sign in to youtube.com again, export fresh cookies, "
+                "set YT_COOKIES_B64, and retry." + tail
             )
         return (
             "YouTube blocked this download with a bot check. Render's server IP is "
@@ -133,33 +204,36 @@ def _download_help(has_cookies: bool, exc) -> str:
     return f"YouTube download failed: {exc}"
 
 
+def _download_attempts(has_cookies: bool):
+    """Return (name, clients, use_cookies) attempts, in the order to try them.
+
+    yt-dlp 2026.12.06 crashes with UnboundLocalError (new_player_ytcfg) when the
+    "web" client is the first client in the list, so "web" always comes after
+    another client. "web" and "tv_downgraded" are the clients that use a login.
+    visionos needs no login, but it cannot pass an IP block.
+    """
+    if has_cookies:
+        return [
+            ("tv_downgraded,web", ["tv_downgraded", "web"], True),
+            ("tv_samsung,visionos (no cookies)", ["tv_samsung", "visionos"], False),
+        ]
+    chosen = _env("YT_PLAYER_CLIENT") or "visionos"
+    return [
+        (chosen, [c.strip() for c in chosen.split(",") if c.strip()], False),
+        ("default", [], False),
+    ]
+
+
 def download_youtube_audio(url: str) -> str:
     cookies = _cookies_path()
     if cookies:
         print(f"[yt-dlp] using cookie file {cookies}")
-
-    # visionos is the client that still returns normal https audio formats in
-    # late 2026. But it does not help an IP block. Cookies are the only thing
-    # that passes the block, and the default client set uses cookies best, so
-    # YT_PLAYER_CLIENT is ignored when cookies are present.
-    override = _env("YT_PLAYER_CLIENT")
-    if cookies:
-        attempts = [
-            ("default", []),
-            ("mweb,tv,web_safari", ["mweb", "tv", "web_safari"]),
-            ("visionos", ["visionos"]),
-        ]
-    else:
-        chosen = override or "visionos"
-        attempts = [
-            (chosen, [c.strip() for c in chosen.split(",") if c.strip()]),
-            ("default", []),
-        ]
+    cookie_info = cookie_status()
 
     last_error = None
-    for name, clients in attempts:
+    for name, clients, use_cookies in _download_attempts(cookies is not None):
         opts = _download_opts(clients)
-        if cookies:
+        if cookies and use_cookies:
             opts["cookiefile"] = cookies
         print(f"[yt-dlp] trying client set: {name}")
         try:
@@ -175,13 +249,15 @@ def download_youtube_audio(url: str) -> str:
                 or "not a bot" in reason
                 or "sabr" in reason
                 or "requested format is not available" in reason
+                or "no video formats" in reason
+                or "no player clients" in reason
                 or "403" in reason
             )
             if not retryable:
                 raise
-            print(f"[yt-dlp] client set {name} failed: {str(exc).splitlines()[-1][:200]}")
+            print(f"[yt-dlp] client set {name} failed: {_short_error(exc)}")
 
-    raise RuntimeError(_download_help(cookies is not None, last_error))
+    raise RuntimeError(_download_help(cookies is not None, last_error, cookie_info))
 
 
 def convert_to_wav(input_path: str) -> str:
