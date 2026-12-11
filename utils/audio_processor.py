@@ -140,6 +140,11 @@ def _cookies_path():
     return path
 
 
+def _proxy() -> str:
+    """Return a proxy address for yt-dlp from the env, or ''."""
+    return _env("YT_PROXY") or _env("HTTPS_PROXY") or _env("https_proxy")
+
+
 def _download_opts(clients) -> dict:
     opts = {
         "format": "bestaudio/best",
@@ -158,6 +163,9 @@ def _download_opts(clients) -> dict:
     }
     if clients:
         opts["extractor_args"] = {"youtube": {"player_client": clients}}
+    proxy = _proxy()
+    if proxy:
+        opts["proxy"] = proxy
     return opts
 
 
@@ -183,11 +191,17 @@ def _download_help(has_cookies: bool, exc, cookie_info=None) -> str:
                     "where you are logged in, export the cookies again, and set "
                     "YT_COOKIES_B64." + tail
                 )
+            if _proxy():
+                return (
+                    "YouTube blocked this download. The proxy in YT_PROXY also gets "
+                    "the bot check. Use a proxy with a home network address, or upload "
+                    "the audio file instead." + tail
+                )
             return (
-                "YouTube still blocked this download even with your sign-in cookies. "
-                "The cookies may be expired, or YouTube may not accept them from "
-                "Render's server. Sign in to youtube.com again, export fresh cookies, "
-                "set YT_COOKIES_B64, and retry." + tail
+                "YouTube blocked this download. YouTube refuses audio to server "
+                "addresses like Render's. The sign-in cookies are fine. Set YT_PROXY "
+                "to a proxy with a home network address, or upload the audio file "
+                "instead." + tail
             )
         return (
             "YouTube blocked this download with a bot check. Render's server IP is "
