@@ -13,6 +13,34 @@ def _env(name: str, default: str = "") -> str:
     return (os.getenv(name, default) or "").strip().strip('"').strip("'")
 
 
+_COOKIE_MARKERS = ("# Netscape HTTP Cookie File", "# HTTP Cookie File")
+
+
+def _looks_like_cookie_text(text: str) -> bool:
+    if not text:
+        return False
+    if any(marker in text for marker in _COOKIE_MARKERS):
+        return True
+    for line in text.splitlines():
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        if "\t" in row and ("youtube.com" in row or "google.com" in row):
+            return True
+    return False
+
+
+def _decode_cookie_value(value: str) -> str:
+    """Decode a base64 cookie value. Return '' when the value is not base64."""
+    compact = "".join(value.split())
+    if not compact:
+        return ""
+    try:
+        return base64.b64decode(compact, validate=True).decode("utf-8")
+    except Exception:
+        return ""
+
+
 def _cookies_path():
     """Return a path to a Netscape cookies.txt file, or None.
 
@@ -28,34 +56,41 @@ def _cookies_path():
     if not b64 and not raw:
         return None
 
+    text = ""
     if b64:
-        try:
-            text = base64.b64decode(b64).decode("utf-8")
-        except Exception as exc:
-            print(f"[yt-dlp] could not decode YT_COOKIES_B64: {exc}")
-            return None
+        text = _decode_cookie_value(b64)
+        if not _looks_like_cookie_text(text):
+            # Accept raw cookie text pasted into YT_COOKIES_B64 by mistake.
+            if _looks_like_cookie_text(b64):
+                text = b64
+            else:
+                raise RuntimeError(
+                    "YT_COOKIES_B64 is set, but it is not a valid base64 Netscape "
+                    "cookie file. Run this on your Mac: base64 -i cookies.txt | pbcopy, "
+                    "then paste the output into YT_COOKIES_B64. Export the cookies from "
+                    "youtube.com while you are logged in."
+                )
     elif os.path.isfile(raw):
         return raw
-    else:
+    elif _looks_like_cookie_text(raw):
         text = raw
+    else:
+        raise RuntimeError(
+            "YT_COOKIES is set, but no file exists at that path and the value is "
+            "not cookie text. Set YT_COOKIES to a cookies.txt path, or use YT_COOKIES_B64."
+        )
 
     path = os.path.join(DOWNLOAD_DIR, ".yt_cookies.txt")
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
+    print(f"[yt-dlp] loaded cookies ({len(text)} bytes)")
     return path
 
 
-def download_youtube_audio(url: str) -> str:
-    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s")
-
-    # visionos is the client that still returns normal https audio formats in
-    # late 2026; web/tv/android hand back SABR-only formats with no direct URL.
-    # Override with YT_PLAYER_CLIENT (comma-separated) if YouTube changes again.
-    clients = [c.strip() for c in _env("YT_PLAYER_CLIENT", "visionos").split(",") if c.strip()]
-
-    ydl_opts = {
+def _download_opts(clients) -> dict:
+    opts = {
         "format": "bestaudio/best",
-        "outtmpl": output_path,
+        "outtmpl": os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s"),
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -67,37 +102,86 @@ def download_youtube_audio(url: str) -> str:
         "noplaylist": True,
         "retries": 3,
         "socket_timeout": 30,
-        "extractor_args": {"youtube": {"player_client": clients or ["android"]}},
     }
+    if clients:
+        opts["extractor_args"] = {"youtube": {"player_client": clients}}
+    return opts
 
+
+def _download_help(has_cookies: bool, exc) -> str:
+    reason = str(exc or "").lower()
+    if "confirm you" in reason or "not a bot" in reason:
+        if has_cookies:
+            return (
+                "YouTube still blocked this download even with your cookies. The cookies "
+                "are probably expired, or they were exported from a page that was not "
+                "logged in. Open youtube.com while logged in, export fresh cookies, and "
+                "set YT_COOKIES_B64 again."
+            )
+        return (
+            "YouTube blocked this download with a bot check. Render's server IP is "
+            "flagged. Set YT_COOKIES_B64 to base64-encoded cookies from a logged-in "
+            "youtube.com page, then try again. Guide: "
+            "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp"
+        )
+    if "sabr" in reason or "requested format is not available" in reason:
+        return (
+            "YouTube did not return a downloadable audio format for this video. "
+            "Set YT_COOKIES_B64 (logged-in YouTube cookies), then retry. Guide: "
+            "https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide"
+        )
+    return f"YouTube download failed: {exc}"
+
+
+def download_youtube_audio(url: str) -> str:
     cookies = _cookies_path()
     if cookies:
-        ydl_opts["cookiefile"] = cookies
         print(f"[yt-dlp] using cookie file {cookies}")
 
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            filename = ydl.prepare_filename(info)
-            filename = os.path.splitext(filename)[0] + ".wav"
-        return filename
-    except yt_dlp.utils.DownloadError as exc:
-        message = str(exc)
-        lower = message.lower()
-        if "confirm you" in lower or "not a bot" in lower:
-            raise RuntimeError(
-                "YouTube blocked this download with a bot check. This usually means "
-                "the server's IP is flagged. Set YT_COOKIES_B64 to base64-encoded "
-                "YouTube cookies from a logged-in browser, then try again. "
-                "Guide: https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp"
-            ) from exc
-        if "requested format is not available" in lower or "sabr" in lower:
-            raise RuntimeError(
-                "YouTube did not return a downloadable audio format for this video. "
-                "Set YT_COOKIES_B64 (logged-in YouTube cookies) or a PO token, then retry. "
-                "Guide: https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide"
-            ) from exc
-        raise
+    # visionos is the client that still returns normal https audio formats in
+    # late 2026. But it does not help an IP block. Cookies are the only thing
+    # that passes the block, and the default client set uses cookies best, so
+    # YT_PLAYER_CLIENT is ignored when cookies are present.
+    override = _env("YT_PLAYER_CLIENT")
+    if cookies:
+        attempts = [
+            ("default", []),
+            ("mweb,tv,web_safari", ["mweb", "tv", "web_safari"]),
+            ("visionos", ["visionos"]),
+        ]
+    else:
+        chosen = override or "visionos"
+        attempts = [
+            (chosen, [c.strip() for c in chosen.split(",") if c.strip()]),
+            ("default", []),
+        ]
+
+    last_error = None
+    for name, clients in attempts:
+        opts = _download_opts(clients)
+        if cookies:
+            opts["cookiefile"] = cookies
+        print(f"[yt-dlp] trying client set: {name}")
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                filename = ydl.prepare_filename(info)
+            return os.path.splitext(filename)[0] + ".wav"
+        except yt_dlp.utils.DownloadError as exc:
+            last_error = exc
+            reason = str(exc).lower()
+            retryable = (
+                "confirm you" in reason
+                or "not a bot" in reason
+                or "sabr" in reason
+                or "requested format is not available" in reason
+                or "403" in reason
+            )
+            if not retryable:
+                raise
+            print(f"[yt-dlp] client set {name} failed: {str(exc).splitlines()[-1][:200]}")
+
+    raise RuntimeError(_download_help(cookies is not None, last_error))
 
 
 def convert_to_wav(input_path: str) -> str:
