@@ -5,9 +5,10 @@ Exit code 0 when the tunnel reaches Cloudflare and the reply says warp=on.
 """
 import socket
 import sys
+import time
 
 
-def probe(port: int, timeout: float = 4.0) -> bool:
+def probe(port: int, timeout: float = 5.0) -> bool:
     try:
         sock = socket.create_connection(("127.0.0.1", port), timeout=timeout)
     except OSError:
@@ -24,12 +25,21 @@ def probe(port: int, timeout: float = 4.0) -> bool:
         if len(reply) < 2 or reply[1] != 0:
             return False
         sock.sendall(b"GET /cdn-cgi/trace HTTP/1.0\r\nHost: www.cloudflare.com\r\n\r\n")
+        # Read the whole reply: headers first, then the body with "warp=on".
         data = b""
-        while b"\r\n\r\n" not in data and len(data) < 4096:
-            part = sock.recv(1024)
+        deadline = time.time() + timeout
+        while len(data) < 8192 and time.time() < deadline:
+            try:
+                part = sock.recv(1024)
+            except socket.timeout:
+                break
             if not part:
                 break
             data += part
+            if b"warp=on" in data:
+                return True
+            if b"warp=off" in data:
+                return False
         return b"warp=on" in data
     except OSError:
         return False

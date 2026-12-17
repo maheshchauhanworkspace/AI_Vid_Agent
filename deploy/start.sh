@@ -51,7 +51,10 @@ start_warp() {
         printf '\n[Socks5]\nBindAddress = 127.0.0.1:%s\n' "$WARP_PORT" >> proxy.conf
         wireproxy -c proxy.conf >"$WARP_DIR/wireproxy.log" 2>&1 &
         wp_pid=$!
-        sleep 3
+        sleep 4
+        if ! python3 "$APP_DIR/deploy/warp_probe.py" "$WARP_PORT"; then
+            sleep 3
+        fi
         if python3 "$APP_DIR/deploy/warp_probe.py" "$WARP_PORT"; then
             YT_PROXY="socks5://127.0.0.1:$WARP_PORT"
             export YT_PROXY
@@ -59,12 +62,14 @@ start_warp() {
             cd "$APP_DIR" || true
             return
         fi
+        echo "[warp] $ep failed"
         kill "$wp_pid" 2>/dev/null
         wait "$wp_pid" 2>/dev/null
     done
 
     echo "[warp] no endpoint connected:"
     tail -3 "$WARP_DIR/wireproxy.log"
+    tail -3 "$WARP_DIR/wireproxy.log" > /tmp/warp_detail 2>/dev/null || true
     echo_state "down: no endpoint connected"
     cd "$APP_DIR" || true
 }

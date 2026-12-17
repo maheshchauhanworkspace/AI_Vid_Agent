@@ -240,6 +240,12 @@ def health():
             warp = fh.read().strip() or "none"
     except OSError:
         pass
+    warp_log = ""
+    try:
+        with open("/tmp/warp_detail") as fh:
+            warp_log = " | ".join(line.strip() for line in fh.read().splitlines())[-300:]
+    except OSError:
+        pass
     return {
         "status": "ok" if db_ok else "degraded",
         "db": db_ok,
@@ -254,6 +260,7 @@ def health():
             "yt_cookie_count": cookies.get("count", 0),
             "yt_proxy": bool(os.getenv("YT_PROXY")),
             "warp": warp,
+            "warp_log": warp_log,
         },
     }
 
