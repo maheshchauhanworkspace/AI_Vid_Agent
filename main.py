@@ -234,6 +234,12 @@ def health():
         cookies = cookie_status()
     except Exception as exc:
         cookies = {"set": True, "ok": False, "detail": str(exc)[:200]}
+    warp = "none"
+    try:
+        with open("/tmp/warp_state") as fh:
+            warp = fh.read().strip() or "none"
+    except OSError:
+        pass
     return {
         "status": "ok" if db_ok else "degraded",
         "db": db_ok,
@@ -246,6 +252,8 @@ def health():
             "yt_cookie_valid": cookies.get("ok", False),
             "yt_cookie_login": bool(cookies.get("login_cookies")),
             "yt_cookie_count": cookies.get("count", 0),
+            "yt_proxy": bool(os.getenv("YT_PROXY")),
+            "warp": warp,
         },
     }
 
