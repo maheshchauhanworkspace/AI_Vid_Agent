@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 # ffmpeg is needed to slice and convert audio.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Deno lets yt-dlp solve YouTube's JavaScript challenge for the signed-in
@@ -10,14 +10,13 @@ RUN apt-get update \
 COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
 
 # Cloudflare WARP (free) gives the YouTube download a Cloudflare address instead
-# of Render's, which YouTube blocks. wgcf makes a free WARP account and writes a
-# WireGuard profile. wireproxy runs that profile as a local SOCKS5 proxy without
-# root or a TUN device. deploy/start.sh starts it and sets YT_PROXY.
-RUN python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/ViRb3/wgcf/releases/download/v2.3.1/wgcf_2.3.1_linux_amd64', '/usr/local/bin/wgcf')" \
-    && python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz', '/tmp/wireproxy.tar.gz')" \
-    && tar -xzf /tmp/wireproxy.tar.gz -C /usr/local/bin wireproxy \
-    && chmod +x /usr/local/bin/wgcf /usr/local/bin/wireproxy \
-    && rm -f /tmp/wireproxy.tar.gz
+# of Render's, which YouTube blocks. usque speaks WARP's current MASQUE protocol
+# (HTTP/3 over UDP 443) and exposes the tunnel as a local SOCKS5 proxy without
+# root. deploy/start.sh registers a free account, starts it, and sets YT_PROXY.
+RUN python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/Diniboy1123/usque/releases/download/v4.2.1/usque_4.2.1_linux_amd64.zip', '/tmp/usque.zip')" \
+    && python -c "import zipfile; zipfile.ZipFile('/tmp/usque.zip').extract('usque', '/usr/local/bin')" \
+    && chmod +x /usr/local/bin/usque \
+    && rm -f /tmp/usque.zip
 
 WORKDIR /app
 
