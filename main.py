@@ -243,7 +243,7 @@ def health():
     warp_log = ""
     try:
         with open("/tmp/warp_detail") as fh:
-            warp_log = " | ".join(line.strip() for line in fh.read().splitlines())[-300:]
+            warp_log = " | ".join(line.strip() for line in fh.read().splitlines())[-1200:]
     except OSError:
         pass
     return {

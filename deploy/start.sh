@@ -10,6 +10,7 @@ TUNNEL_DIR="/tmp/warp"
 TUNNEL_PORT="25344"
 STATE_FILE="/tmp/warp_state"
 LOG_FILE="/tmp/warp/usque.log"
+PROBE_LOG="/tmp/warp/probe.log"
 
 save_state() {
     echo "$1" > "$STATE_FILE"
@@ -17,7 +18,11 @@ save_state() {
 }
 
 save_detail() {
-    tail -3 "$LOG_FILE" > /tmp/warp_detail 2>/dev/null || true
+    {
+        tail -12 "$LOG_FILE" 2>/dev/null
+        echo "-- probe --"
+        cat "$PROBE_LOG" 2>/dev/null
+    } > /tmp/warp_detail
 }
 
 start_tunnel() {
@@ -54,10 +59,10 @@ start_tunnel() {
         fi
         pid=$!
         sleep 5
-        if ! python3 "$APP_DIR/deploy/warp_probe.py" "$TUNNEL_PORT"; then
+        if ! python3 "$APP_DIR/deploy/warp_probe.py" "$TUNNEL_PORT" "$PROBE_LOG"; then
             sleep 4
         fi
-        if python3 "$APP_DIR/deploy/warp_probe.py" "$TUNNEL_PORT"; then
+        if python3 "$APP_DIR/deploy/warp_probe.py" "$TUNNEL_PORT" "$PROBE_LOG"; then
             YT_PROXY="socks5://127.0.0.1:$TUNNEL_PORT"
             export YT_PROXY
             save_state "up: $mode"
@@ -65,6 +70,7 @@ start_tunnel() {
             return
         fi
         echo "[warp] $mode failed"
+        save_detail
         kill "$pid" 2>/dev/null
         wait "$pid" 2>/dev/null
     done
